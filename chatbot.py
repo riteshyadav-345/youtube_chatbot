@@ -95,7 +95,7 @@ def fetch_transcript(video_id, languages):
 
 def answer_question(api_key, model, transcript, question, output_format, language, video_id, history):
     if not api_key.strip():
-        raise ChatbotError("Add your Gemini API key in the sidebar first.")
+        raise ChatbotError("Chat is temporarily unavailable. Please contact the app owner.")
     if not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
         raise ChatbotError("Enter a valid Gemini model name.")
     if output_format not in FORMATS:
@@ -130,13 +130,13 @@ def answer_question(api_key, model, transcript, question, output_format, languag
     except requests.RequestException as exc:
         raise ChatbotError("Couldn't reach Gemini. Check your connection and try again.") from exc
     if response.status_code in {401, 403}:
-        raise ChatbotError("Gemini rejected this API key. Check its permissions and try again.")
+        raise ChatbotError("Chat is temporarily unavailable due to a service configuration issue. Please contact the app owner.")
     if response.status_code == 429:
         raise ChatbotError("Gemini's rate or quota limit was reached. Check your quota or try later.")
     if response.status_code == 404:
-        raise ChatbotError("This Gemini model is unavailable. Change the model name in the sidebar.")
+        raise ChatbotError("The configured AI model is unavailable. Please contact the app owner.")
     if not response.ok:
-        raise ChatbotError(f"Gemini couldn't complete the request (HTTP {response.status_code}). Check your key, model, and quota.")
+        raise ChatbotError(f"The AI service couldn't complete the request (HTTP {response.status_code}). Please retry or contact the app owner.")
     try:
         candidates = response.json().get("candidates", [])
         candidate = candidates[0] if candidates else {}

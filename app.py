@@ -4,10 +4,28 @@ import os
 
 import streamlit as st
 from dotenv import load_dotenv
+from streamlit.errors import StreamlitSecretNotFoundError
 
 from chatbot import ChatbotError, FORMATS, answer_question, fetch_transcript, validate_transcript, video_id_from_url
 
 load_dotenv()
+
+
+def server_setting(name, default=""):
+    """Read server configuration without creating browser widgets for secrets."""
+    value = os.getenv(name, "").strip()
+    if not value:
+        try:
+            value = str(st.secrets.get(name, "")).strip()
+        except (FileNotFoundError, StreamlitSecretNotFoundError):
+            value = ""
+    return value or default
+
+
+api_key = server_setting("GEMINI_API_KEY")
+if api_key == "your_gemini_api_key_here":
+    api_key = ""
+model = server_setting("GEMINI_MODEL", "gemini-flash-latest")
 st.set_page_config(page_title="TubeTalk · Ask your video", page_icon="▶", layout="wide")
 st.markdown("""<style>
 .stApp {background: #0d111b;}
@@ -27,13 +45,10 @@ with st.sidebar:
     st.markdown("## ▶ TubeTalk")
     st.caption("A conversation with your next great idea.")
     st.divider()
-    api_key = st.text_input("Gemini API key", value=os.getenv("GEMINI_API_KEY", ""), type="password")
-    st.markdown("[Get an API key in Google AI Studio](https://aistudio.google.com/apikey)")
-    st.caption("Your key stays in this session. Questions and the transcript are sent to Google when you ask a question.")
+    st.caption("Questions and the transcript are sent to Google when you ask a question.")
     output_format = st.selectbox("Answer format", list(FORMATS))
     language = st.selectbox("Answer language", ["English", "Hindi", "Hinglish", "Spanish", "French", "German"])
     with st.expander("Advanced settings"):
-        model = st.text_input("Gemini model", value=os.getenv("GEMINI_MODEL", "gemini-flash-latest"))
         caption_languages = st.text_input("Caption language codes, in order", "en,hi")
         st.caption("For example: en, hi, es. Captions must exist in one of these languages.")
     if st.button("Clear conversation", use_container_width=True):
@@ -97,7 +112,7 @@ if st.session_state.transcript:
             st.markdown(message["content"])
 
     if not api_key:
-        st.info("Add a Gemini API key in the sidebar to start asking questions.")
+        st.info("Chat is temporarily unavailable. Please contact the app owner or try again later.")
     question = st.chat_input("Ask about this video…", disabled=not api_key, max_chars=4000)
     question = question or st.session_state.pending_question
     st.session_state.pending_question = None
